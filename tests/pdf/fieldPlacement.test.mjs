@@ -11,13 +11,16 @@
 //   2. the page reads back the same as an upright, uncropped page of the displayed size stamped
 //      with the same fields (so every kind of field is covered, not only the three named ones);
 //   3. the rendered pixels of the signature picture have their corners the right way round.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createCanvas } from 'canvas';
 import * as mupdf from 'mupdf';
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import { readPdf, near } from './readPdf.mjs';
 import { stampFieldsOnPdf } from '../../convex/lib/pdfFieldStamp.ts';
 import { fieldRectUserSpace, pagePlacement } from '../../convex/lib/pdfFieldPlacement.ts';
+
+// The first test pays for loading MuPDF and canvas, often while other test files are running.
+vi.setConfig({ testTimeout: 60_000 });
 
 /* ---------- fixtures ---------- */
 const SHEET = [600, 800];
@@ -221,6 +224,8 @@ describe('R. ordinary upright pages are stamped exactly as before', () => {
   // The arithmetic and drawing calls of convex/pdfGeneration.ts before this change, copied here.
   const fieldRectPdf = (f, pw, ph) => { const width = (f.width / 100) * pw, height = (f.height / 100) * ph; return { x: (f.x / 100) * pw, y: ph - (f.y / 100) * ph - height, width, height }; };
   const baselineFor = (y, h, font, size) => y + (h - font.heightAtSize(size)) / 2;
+  // Saved without compressed object streams, so the two files' timestamps can be found and set aside.
+  const PLAIN = { useObjectStreams: false };
   async function stampAsBefore(bytes) {
     const d = await PDFDocument.load(bytes), page = d.getPages()[0], font = await d.embedFont(StandardFonts.Helvetica);
     const { width: pw, height: ph } = page.getSize();
@@ -236,7 +241,7 @@ describe('R. ordinary upright pages are stamped exactly as before', () => {
         page.drawRectangle({ x: x + (w - inner) / 2, y: y + (h - inner) / 2, width: inner, height: inner, color: rgb(0.15, 0.15, 0.15), borderColor: rgb(0, 0, 0), borderWidth: 0.5 });
       }
     }
-    return d.save();
+    return d.save(PLAIN);
   }
   const only = (kinds) => { const all = fields(); return all.filter((f) => kinds.includes(f.type) && f !== all[4]); };
   /** What is drawn on the page, as written in the file. */
@@ -251,7 +256,8 @@ describe('R. ordinary upright pages are stamped exactly as before', () => {
       const before = await stampAsBefore(blank);
       const d = await PDFDocument.load(blank);
       await stampFieldsOnPdf(d, only(['signature', 'text', 'checkbox']));
-      const after = await d.save();
+      const after = await d.save(PLAIN);
+      expect(drawn(after)).toContain('/Helvetica'); // readable, so the comparison below is of real content
       expect(drawn(after)).toBe(drawn(before));
       expect(marks(readPdf(after).pages[0])).toEqual(marks(readPdf(before).pages[0]));
     });
