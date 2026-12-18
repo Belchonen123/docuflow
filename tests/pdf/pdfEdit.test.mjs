@@ -152,7 +152,7 @@ describe('D. pages', () => {
 });
 
 describe('N. a PDF from the editor still takes signatures in the right place', () => {
-  // Same arithmetic as fieldRectPdf in convex/pdfGeneration.ts, which stamps signed values onto the PDF.
+  // The arithmetic signing used before it learned about turned and cropped pages (now convex/lib/pdfFieldPlacement.ts, checked in fieldPlacement.test.mjs). An editor PDF must suit even that.
   const fieldRectPdf = (field, pw, ph) => { const width = (field.width / 100) * pw, height = (field.height / 100) * ph; return { x: (field.x / 100) * pw, y: ph - (field.y / 100) * ph - height, width, height }; };
   const field = { x: 10, y: 20, width: 30, height: 5 };
   async function stamp(bytes) {
