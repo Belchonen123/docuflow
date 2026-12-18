@@ -1,0 +1,101 @@
+/* Edit PDF workspace. Every rule is scoped to .pe so nothing leaks into the rest of the app. */
+.pe{
+  --pe-desk:#f5f5f5; --pe-panel:#ffffff; --pe-ink:#171717; --pe-soft:#525252; --pe-edge:#d4d4d4;
+  --pe-pen:#2563eb; --pe-wash:#dbeafe; --pe-sel:#1d4ed8;
+  display:flex; flex-direction:column; min-height:0; height:100%; position:relative; overflow:hidden;
+  background:var(--pe-desk); color:var(--pe-ink); font-size:14px; line-height:1.45;
+}
+.pe *,.pe *::before,.pe *::after{box-sizing:border-box}
+.pe [hidden]{display:none!important}
+.pe button,.pe input,.pe select,.pe textarea{font:inherit;color:inherit}
+.pe button{background:#fff;border:1px solid var(--pe-edge);border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.pe button:hover:not(:disabled){border-color:var(--pe-pen)}
+.pe button:disabled{opacity:.4;cursor:default}
+.pe button.primary{background:var(--pe-pen);color:#fff;border-color:var(--pe-pen);font-weight:600}
+.pe button.icon{padding:6px;width:36px;height:36px;display:inline-grid;place-items:center;background:none;border-color:transparent}
+.pe button.icon:hover:not(:disabled){background:#f5f5f5;border-color:var(--pe-edge)}
+.pe :focus-visible{outline:2px solid var(--pe-pen);outline-offset:2px}
+.pe svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+.pe-bar{display:flex;align-items:stretch;background:var(--pe-panel);border-bottom:1px solid #e5e5e5;flex:none}
+.pe-tools{display:flex;gap:2px;padding:6px 10px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:thin}
+.pe-tools button{display:flex;flex-direction:column;align-items:center;gap:2px;border-color:transparent;background:none;padding:5px 8px;font-size:12px;line-height:1.2;min-width:52px;color:#404040}
+.pe-tools button:hover:not(:disabled){background:#f5f5f5;border-color:transparent}
+.pe-tools button[aria-pressed=true]{background:var(--pe-wash);border-color:var(--pe-pen);color:#1e3a8a}
+.pe-tools hr{border:0;width:1px;height:auto;align-self:stretch;background:#e5e5e5;margin:6px 5px;flex:none}
+.pe-side{display:flex;align-items:center;gap:2px;padding:0 8px;border-left:1px solid #e5e5e5;flex:none}
+.pe-side [data-act=zoomFit]{border:0;background:none;padding:6px 4px;min-width:52px;font-variant-numeric:tabular-nums}
+
+.pe-strip{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 14px;background:#fafafa;border-bottom:1px solid #e5e5e5;overflow-x:auto;flex:none;scrollbar-width:thin}
+.pe-strip>*{flex:none}
+.pe-strip select,.pe-strip input[type=number],.pe-strip input[type=text],.pe-strip input[type=url]{background:#fff;border:1px solid var(--pe-edge);border-radius:8px;padding:4px 8px;height:34px}
+.pe-strip input[type=number]{width:68px}
+.pe-strip button{height:34px;padding:4px 10px}
+.pe-strip button[aria-pressed=true]{background:var(--pe-wash);border-color:var(--pe-pen)}
+.pe-strip .hint{color:var(--pe-soft);flex:0 1 auto}
+.pe .swatches{display:inline-flex;gap:6px;align-items:center}
+.pe .swatches button{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--pe-edge)}
+.pe .swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--pe-pen)}
+.pe .swatches input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
+
+.pe-work{flex:1;display:flex;min-height:0;position:relative}
+.pe-pages{flex:1;overflow:auto;padding:24px;outline:0;min-width:0}
+.pe .page{position:relative;margin:0 auto 24px;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.2),0 8px 24px rgb(0 0 0/.1);color:#171717}
+.pe .page canvas.pg{position:absolute;inset:0;width:100%;height:100%}
+.pe .ov,.pe .runs{position:absolute;inset:0}
+.pe .ov{pointer-events:none}
+.pe .ov>*{pointer-events:auto}
+.pe:not([data-tool=select]) .ov{pointer-events:auto;cursor:crosshair}
+.pe[data-tool=text] .ov{cursor:text}
+.pe.draws .ov{touch-action:none}
+.pe .obj{position:absolute;touch-action:none;cursor:move;outline-offset:3px}
+.pe .obj svg,.pe .obj img{position:absolute;inset:0;width:100%;height:100%;max-width:none;overflow:visible;display:block;pointer-events:none}
+.pe .obj .ln{white-space:pre;line-height:1.2;height:1.2em}
+.pe .obj.sel{outline:1.5px solid var(--pe-sel)}
+.pe .obj.lnk{background:rgb(37 99 235/.1);border-bottom:2px solid var(--pe-sel)}
+.pe .obj textarea{display:block;border:0;padding:0;margin:0;background:transparent;resize:none;overflow:hidden;line-height:1.2;outline:0;min-width:20px;box-shadow:none}
+.pe .obj.editing{outline:1.5px solid var(--pe-sel);cursor:text}
+.pe .h{position:absolute;width:12px;height:12px;margin:-6px;background:#fff;border:2px solid var(--pe-sel);border-radius:50%;touch-action:none}
+.pe .h::after{content:"";position:absolute;inset:-9px}
+.pe .h.e,.pe .h.w{border-radius:3px;height:18px;margin-top:-9px;width:8px;margin-left:-4px}
+.pe .h.n,.pe .h.s{border-radius:3px;width:18px;margin-left:-9px;height:8px;margin-top:-4px}
+.pe .ghost{position:absolute;opacity:.55;pointer-events:none!important}
+.pe .runs{pointer-events:none}
+.pe .runs button{position:absolute;pointer-events:auto;padding:0;border:1px dashed var(--pe-sel);background:rgb(37 99 235/.05);border-radius:2px;cursor:text}
+.pe .runs button:hover{background:rgb(37 99 235/.18);border-style:solid}
+.pe .marquee{position:absolute;border:1.5px dashed var(--pe-sel);background:rgb(37 99 235/.08);pointer-events:none!important}
+
+.pe-thumbs{width:156px;overflow-y:auto;padding:14px 12px;background:var(--pe-panel);border-right:1px solid #e5e5e5;flex:none}
+.pe .th{margin:0 0 14px;text-align:center;font-size:13px}
+.pe .th .pic{display:block;width:100%;padding:0;border:2px solid transparent;border-radius:4px;background:#fff;overflow:hidden;line-height:0;box-shadow:0 1px 3px rgb(0 0 0/.25)}
+.pe .th.cur .pic{border-color:var(--pe-pen)}
+.pe .th.over{box-shadow:0 -3px 0 var(--pe-pen)}
+.pe .th canvas{width:100%;height:auto;display:block}
+.pe .th .ops{display:flex;justify-content:center;align-items:center;margin-top:3px}
+.pe .th .ops button{width:26px;height:28px;padding:3px}
+.pe .th .ops svg{width:17px;height:17px}
+.pe .th .num{min-width:22px;font-variant-numeric:tabular-nums;color:var(--pe-soft)}
+.pe-thumbs .add{display:grid;gap:8px}
+.pe-thumbs .add button{white-space:normal;font-size:13px}
+
+.pe dialog{border:0;border-radius:12px;background:#fff;color:var(--pe-ink);width:min(520px,calc(100vw - 24px));padding:24px;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.pe dialog::backdrop{background:rgb(10 10 10/.45)}
+.pe dialog h2{margin:0 0 12px;font-size:18px;line-height:1.25;font-weight:600}
+.pe dialog p{margin:0 0 8px;color:var(--pe-soft)}
+.pe dialog .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
+.pe-toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:#171717;color:#fff;padding:10px 16px;border-radius:8px;max-width:min(560px,calc(100% - 24px));z-index:20;opacity:0;pointer-events:none;transition:opacity .15s}
+.pe-toast.on{opacity:1}
+
+@media (max-width:820px){
+  .pe-tools{padding:4px 6px}
+  .pe .pe-side [data-act=zoomOut],.pe .pe-side [data-act=zoomIn],.pe .pe-side [data-act=zoomFit]{display:none}
+  .pe-side{padding:0 4px}
+  .pe-tools button{min-width:46px;padding:5px 6px}
+  .pe-pages{padding:14px 10px 70px}
+  .pe-thumbs{position:absolute;inset:0 auto 0 0;z-index:6;box-shadow:0 0 30px rgb(0 0 0/.3)}
+  .pe.nothumbs-m .pe-thumbs{display:none}
+  .pe-strip .hint{flex:none;white-space:nowrap}
+  .pe-strip .fin{order:-1}
+}
+@media (min-width:821px){.pe.nothumbs .pe-thumbs{display:none}}
+@media (prefers-reduced-motion:reduce){.pe *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

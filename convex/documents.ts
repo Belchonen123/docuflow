@@ -34,6 +34,7 @@ import {
   substitute,
   type TemplateVariableSpec,
 } from "./lib/variableSubstitution";
+import { remapFieldBox, validatePageMap } from "./lib/pageRemap";
 
 export const generateUploadUrl = mutation({
   args: {},
@@ -93,6 +94,108 @@ export const createDocument = mutation({
     }
 
     return documentId;
+  },
+});
+
+/**
+ * Replace a draft's PDF with one edited in the browser (Edit PDF step).
+ *
+ * Only drafts: once a document is sent, signers have seen its pages and the server refuses.
+ * Placed fields follow their pages through `pageMap` (see lib/pageRemap); a field on a deleted
+ * page is removed. The previous file stays in storage and is named in the audit entry.
+ */
+export const replaceDraftPdf = mutation({
+  args: {
+    documentId: v.id("documents"),
+    storageId: v.id("_storage"),
+    documentHash: v.string(),
+    extractedFullText: v.string(),
+    extractedPageTexts: v.array(v.string()),
+    pageMap: v.array(
+      v.object({ from: v.union(v.number(), v.null()), rot: v.number() }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const creatorEmail = (await requireUserEmail(ctx)).trim();
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc || doc.createdBy.trim() !== creatorEmail) {
+      throw new Error("Document not found");
+    }
+    if (doc.status !== "draft") {
+      throw new Error(
+        "This document has already been sent, so its pages can no longer be edited.",
+      );
+    }
+    if (!/^[0-9a-f]{64}$/.test(args.documentHash)) {
+      throw new Error("Invalid document hash");
+    }
+    const file = await ctx.db.system.get(args.storageId);
+    if (!file || file.size < 5) {
+      throw new Error("The edited PDF was not uploaded.");
+    }
+    validatePageMap(args.pageMap, doc.pageCount ?? Number.MAX_SAFE_INTEGER);
+
+    const fields = await ctx.db
+      .query("signatureFields")
+      .withIndex("by_document", (q) => q.eq("documentId", args.documentId))
+      .collect();
+    const removed = new Set<Id<"signatureFields">>();
+    let fieldsMoved = 0;
+    for (const field of fields) {
+      const next = remapFieldBox(field, args.pageMap);
+      if (!next) {
+        removed.add(field._id);
+        continue;
+      }
+      if (
+        next.page !== field.page ||
+        next.x !== field.x ||
+        next.y !== field.y ||
+        next.width !== field.width ||
+        next.height !== field.height
+      ) {
+        await ctx.db.patch(field._id, {
+          page: next.page,
+          x: clampPct(next.x),
+          y: clampPct(next.y),
+          width: clampPct(next.width),
+          height: clampPct(next.height),
+        });
+        fieldsMoved += 1;
+      }
+    }
+    for (const field of fields) {
+      if (removed.has(field._id)) {
+        await ctx.db.delete(field._id);
+      } else if (
+        field.condition &&
+        removed.has(field.condition.dependsOnFieldId as Id<"signatureFields">)
+      ) {
+        await ctx.db.patch(field._id, { condition: undefined });
+      }
+    }
+
+    await ctx.db.patch(args.documentId, {
+      storageId: args.storageId,
+      pageCount: args.pageMap.length,
+      extractedFullText: args.extractedFullText,
+      extractedPageTexts: args.extractedPageTexts,
+      documentHash: args.documentHash,
+    });
+    await ctx.db.insert("auditLog", {
+      documentId: args.documentId,
+      event: "document.pdf_edited",
+      timestamp: Date.now(),
+      metadata: {
+        previousStorageId: doc.storageId,
+        previousDocumentHash: doc.documentHash,
+        pageCount: args.pageMap.length,
+        fieldsMoved,
+        fieldsRemoved: removed.size,
+      },
+    });
+
+    return { fieldsMoved, fieldsRemoved: removed.size };
   },
 });
 

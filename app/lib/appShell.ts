@@ -1,6 +1,6 @@
 /**
  * Shell visibility is driven by pathname in {@link AppShell}
- * (`pathnameHidesShell` — signing flows under `/sign/…`).
+ * (`pathnameHidesShell` — signing flows under `/sign/…` and `/editor/…/edit`).
  */
 
 /** Routes that render the desktop sidebar (md+). */
@@ -14,7 +14,10 @@ const SIDEBAR_PREFIXES = [
 ] as const;
 
 export function pathnameHidesShell(pathname: string): boolean {
-  return /^\/sign(\/|$)/.test(pathname);
+  // Signing pages and the full-screen Edit PDF workspace bring their own header.
+  return (
+    /^\/sign(\/|$)/.test(pathname) || /^\/editor\/[^/]+\/edit\/?$/.test(pathname)
+  );
 }
 
 export function pathnameShowsSidebar(pathname: string): boolean {

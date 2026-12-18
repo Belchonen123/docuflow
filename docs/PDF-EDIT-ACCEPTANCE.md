@@ -40,3 +40,25 @@ P. `npm run typecheck:convex`, `npm run lint` and `npm run build` pass.
 - A full run against a live Convex backend (upload, edit, send, sign through an emailed link). No test
   backend exists for this repo and none was created.
 - Whether email is delivered. No email was sent.
+
+---
+
+## Result (2026-12-17, branch `feat/pdf-edit-tools`)
+
+| Check | Where it is tested | Result |
+|-------|--------------------|--------|
+| A, B, C, D, N | `tests/pdf/pdfEdit.test.mjs` (24 tests) | pass |
+| E | `convex/lib/pageRemap.test.ts` (9 tests), `convex/replaceDraftPdf.test.ts` | pass |
+| F | the 35 earlier tests, unchanged | pass |
+| G to M | `tests/pdf/editor.acceptance.mjs` in Chrome (35 checks) | pass |
+| O | `convex/replaceDraftPdf.test.ts` (5 tests, DocuFlow's real functions on an in-memory backend): a sent document refuses the edit and is left untouched; after an edit the signer's link returns the new file and the moved fields. `git diff main -- app/sign convex/pdfGeneration.ts convex/email.ts convex/schema.ts` is empty | pass |
+| P | `npm run typecheck:convex`, `npm run lint` (0 errors), `npm run build` | pass |
+
+`npm test` runs 73 tests: the 35 that existed and 38 new ones.
+
+Added after the check was first written: turned or cropped pages are redrawn upright when changes are applied
+(`app/lib/pdfEdit/normalize.js`). Without it, check N fails, because the existing signing code places fields from
+the page's raw size and ignores rotation.
+
+Still not covered, as stated above: the Edit PDF page talking to a live Convex backend (fetching the file,
+uploading the new one, calling `replaceDraftPdf` from the browser), and email delivery.
