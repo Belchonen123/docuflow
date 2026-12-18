@@ -704,6 +704,13 @@ function EditorPageInner({
         />
         {document.status === "draft" ? (
           <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              href={`/editor/${documentId}/edit`}
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-800 shadow-sm transition-all duration-150 hover:bg-neutral-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              title="Add text, marks and pictures, reword text, or change pages"
+            >
+              Edit PDF
+            </Link>
             <button
               type="button"
               disabled={sendBusy}
@@ -777,6 +784,15 @@ function EditorPageInner({
           {document.status.replace("_", " ")}
         </span>
         <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
+          {document.status === "draft" ? (
+            <Link
+              href={`/editor/${documentId}/edit`}
+              className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 shadow-sm transition-all duration-150 hover:bg-neutral-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              title="Add text, marks and pictures, reword printed text, or rotate, reorder and merge pages"
+            >
+              Edit PDF
+            </Link>
+          ) : null}
           {document.status === "draft" &&
           recipients.length > 0 &&
           signatureFields.length > 0 ? (
